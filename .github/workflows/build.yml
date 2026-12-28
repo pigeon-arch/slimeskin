@@ -1,0 +1,43 @@
+name: Build mod
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      FORGE: 1.15.2-31.2.57
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Set up the Forge MDK
+        run: |
+          curl -fsSL -o mdk.zip "https://maven.minecraftforge.net/net/minecraftforge/forge/$FORGE/forge-$FORGE-mdk.zip"
+          unzip -q mdk.zip -d mdk
+          rm -rf mdk/src
+          cp -r src mdk/src
+          sed -i 's#https\?://files.minecraftforge.net/maven#https://maven.minecraftforge.net#g; s#jcenter()#mavenCentral()#g' mdk/build.gradle
+
+      - name: Build
+        working-directory: mdk
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace
+
+      - name: Rename jar
+        run: |
+          mkdir out
+          cp mdk/build/libs/*.jar out/slimeskin-1.15.2.jar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slimeskin-1.15.2
+          path: out/slimeskin-1.15.2.jar
+          if-no-files-found: error

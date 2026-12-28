@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[31,)"
+
+[[mods]]
+modId="slimeskin"
+version="1.0.0"
+displayName="Slime Skin"
+description='''Replaces your skin with the slime suit skin (client side only).'''
