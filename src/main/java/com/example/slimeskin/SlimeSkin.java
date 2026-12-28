@@ -1,6 +1,9 @@
 package com.example.slimeskin;
 
 import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+import net.minecraft.client.entity.player.AbstractClientPlayerEntity;
+import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.network.play.ClientPlayNetHandler;
 import net.minecraft.client.network.play.NetworkPlayerInfo;
@@ -22,6 +25,9 @@ public class SlimeSkin {
     private static final ResourceLocation SKIN =
             new ResourceLocation("slimeskin", "textures/entity/skin.png");
 
+    private static final int FULL_BRIGHT = 0x00F000F0;
+    private boolean redrawing;
+
     public SlimeSkin() {
         // Client-only mod: don't require it on servers
         ModLoadingContext.get().registerExtensionPoint(ExtensionPoint.DISPLAYTEST,
@@ -38,6 +44,23 @@ public class SlimeSkin {
         if (mc.player == null || connection == null) return;
         NetworkPlayerInfo info = connection.getPlayerInfo(mc.player.getUniqueID());
         if (info != null) apply(info);
+    }
+
+    // Draw your own player at full brightness instead of the light level around you
+    @SubscribeEvent
+    public void onRenderPlayer(RenderPlayerEvent.Pre event) {
+        if (redrawing || event.getPlayer() != Minecraft.getInstance().player) return;
+        AbstractClientPlayerEntity player = (AbstractClientPlayerEntity) event.getPlayer();
+        float partial = event.getPartialRenderTick();
+        float yaw = MathHelper.lerp(partial, player.prevRotationYaw, player.rotationYaw);
+        event.setCanceled(true);
+        redrawing = true;
+        try {
+            event.getRenderer().render(player, yaw, partial,
+                    event.getMatrixStack(), event.getBuffers(), FULL_BRIGHT);
+        } finally {
+            redrawing = false;
+        }
     }
 
     // Fields are found by type, so no obfuscated names are needed
